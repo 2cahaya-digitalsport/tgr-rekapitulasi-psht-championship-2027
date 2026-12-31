@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Rekapitulasi Juara & Juara Umum | 2 CAHAYA DIGITAL SCORING</title>
+
+    <!-- Preconnect untuk mempercepat koneksi -->
+    <link rel="preconnect" href="https://cdn.tailwindcss.com">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <!-- Tailwind CSS & Font Awesome -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&display=swap');
+
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+
+        .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+
+        /* Tabel Bergaris Rekapitulasi Juara Peserta & Juara Umum */
+        .lined-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .lined-table th,
+        .lined-table td {
+            border: 1px solid #94a3b8;
+            padding: 8px 10px;
+            vertical-align: middle;
+        }
+        @media (max-width: 640px) {
+            .lined-table th,
+            .lined-table td {
+                padding: 6px 8px;
+            }
+        }
+
+        /* Elemen Khusus Cetak PDF */
+        .print-only {
+            display: none;
+        }
+
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 10mm 11mm;
+            }
+
+            html, body {
+                width: 100% !important;
+                height: auto !important;
+                min-height: 0 !important;
+                max-height: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+                background: #ffffff !important;
+                color: #0f172a !important;
+                display: block !important;
+                font-size: 10px !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .print-only {
+                display: block !important;
+            }
+
+            main,
+            .page-container {
+                width: 100% !important;
+                max-width: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+                display: block !important;
+            }
+
+            .table-scroll-wrap {
+                overflow: visible !important;
+                width: 100% !important;
+            }
+
+            /* Hindari kartu kategori kecil terpotong di tengah halaman */
+            .rekap-group-card {
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+                box-shadow: none !important;
+                border: 1px solid #64748b !important;
+                border-radius: 6px !important;
+                margin-bottom: 10px !important;
+                overflow: visible !important;
+            }
+
+            /* Tabel Juara Umum bisa panjang -> izinkan pecah antar-baris, JANGAN pecah di tengah baris */
+            .umum-card {
+                box-shadow: none !important;
+                border: 1px solid #64748b !important;
+                border-radius: 6px !important;
+                overflow: visible !important;
+            }
+
+            .print-page-break-before {
+                break-before: page !important;
+                page-break-before: always !important;
+            }
+
+            .lined-table {
+                width: 100% !important;
+                min-width: 0 !important;
+                table-layout: fixed !important;
+                border-collapse: collapse !important;
+            }
+
+            .lined-table thead {
+                display: table-header-group !important;
+            }
+
+            .lined-table tr {
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+            }
+
+            .lined-table th,
+            .lined-table td {
+                border: 1px solid #64748b !important;
+                padding: 5px 6px !important;
+                font-size: 9.5px !important;
+                line-height: 1.3 !important;
+                word-wrap: break-word !important;
+                overflow-wrap: anywhere !important;
+            }
+
+            .section-heading-print {
+                break-after: avoid !important;
+                page-break-after: avoid !important;
+            }
+
+            .print-signature {
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+            }
+
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- TOP BAR (TANPA MENU LAIN) -->
+    <header class="bg-slate-900 text-white px-4 py-3 shadow-lg sticky top-0 z-30 no-print">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0">
+                    <i class="fas fa-award text-amber-400 text-lg"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="font-black text-xs sm:text-base uppercase tracking-wider leading-tight truncate">
+                        <span class="text-amber-400">2 CAHAYA</span> REKAPITULASI JUARA
+                        <span id="live-mat-badge" class="hidden bg-amber-400 text-slate-950 px-1.5 py-0.5 rounded text-[9px] ml-1 align-middle"></span>
+                    </h1>
+                    <p class="text-[8px] sm:text-[10px] text-slate-400 font-bold uppercase tracking-widest truncate">
+                        Digital Scoring System &bull; Laporan Juara Peserta & Juara Umum
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 shrink-0">
+                <!-- Indikator Server -->
+                <div class="flex items-center gap-1.5 bg-slate-800 border border-slate-700 px-2.5 py-1.5 rounded-xl">
+                    <span class="relative flex h-2 w-2">
+                        <span id="header-dot-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span id="header-dot" class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                    </span>
+                    <span id="conn-status" class="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-emerald-400">Menghubungkan...</span>
+                </div>
+
+                <!-- Tombol Cetak PDF -->
+                <button type="button" onclick="printRekapPDF()" class="bg-rose-600 hover:bg-rose-500 active:scale-95 text-white px-3.5 py-2 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-wider flex items-center gap-2 shadow-md transition cursor-pointer">
+                    <i class="fas fa-file-pdf text-sm"></i>
+                    <span>Cetak PDF</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- KONTEN UTAMA REKAPITULASI -->
+    <main class="flex-1 p-3 sm:p-4 md:p-6">
+        <div class="page-container max-w-6xl mx-auto space-y-4">
+
+            <!-- KOP LAPORAN KHUSUS CETAK PDF -->
+            <div class="print-only mb-3 border-b-2 border-slate-900 pb-2.5">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <h1 class="text-sm font-black uppercase tracking-wider text-slate-900">
+                            <span class="text-amber-600">2 CAHAYA</span> DIGITAL SCORING SYSTEM
+                            <span id="print-mat-label" class="hidden ml-1 text-slate-700"></span>
+                        </h1>
+                        <h2 id="print-main-title" class="text-xs font-black uppercase tracking-widest text-slate-800 mt-0.5">
+                            LAPORAN REKAPITULASI JUARA PESERTA & JUARA UMUM
+                        </h2>
+                        <p id="rekap-print-filter-info" class="text-[9px] font-bold uppercase text-slate-600 mt-0.5">
+                            Seluruh Kategori Usia, Kelas, dan Gender
+                        </p>
+                    </div>
+                    <div class="text-right text-[9px] font-bold text-slate-600 shrink-0">
+                        <div>Tanggal Cetak:</div>
+                        <div id="rekap-print-date" class="font-black text-slate-900">-</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RINGKASAN STATISTIK UTAMA -->
+            <div id="rekap-summary" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
+
+            <!-- PANEL KONTROL: MODE TAMPILAN & FILTER -->
+            <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-200 space-y-2.5 no-print">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <!-- Pilihan Bagian yang Ditampilkan & Dicetak -->
+                    <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                        <button type="button" onclick="setRekapMode('all')" id="rmode-all" class="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase bg-slate-900 text-white transition cursor-pointer">
+                            <i class="fas fa-layer-group mr-1"></i> Semua
+                        </button>
+                        <button type="button" onclick="setRekapMode('peserta')" id="rmode-peserta" class="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                            <i class="fas fa-medal mr-1"></i> Juara Peserta
+                        </button>
+                        <button type="button" onclick="setRekapMode('umum')" id="rmode-umum" class="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                            <i class="fas fa-trophy mr-1"></i> Juara Umum
+                        </button>
+                    </div>
+
+                    <button type="button" onclick="resetFilters()" class="text-[10px] font-black uppercase text-slate-500 hover:text-rose-600 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-rose-200 bg-slate-50 transition cursor-pointer">
+                        <i class="fas fa-rotate-left mr-1"></i> Reset Filter
+                    </button>
+                </div>
+
+                <!-- Filter Kategori, Kelas, Gender & Pencarian -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+                    <div class="relative lg:col-span-2 min-w-0">
+                        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input type="text" id="rekap-search" oninput="onRekapSearch()" placeholder="Cari nama peserta, kontingen, kelas..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-sky-500">
+                    </div>
+                    <select id="rekap-usia-filter" onchange="renderAllRekap()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-[10px] md:text-xs font-black uppercase text-slate-700 outline-none focus:border-sky-500 cursor-pointer">
+                        <option value="all">Semua Kategori</option>
+                    </select>
+                    <select id="rekap-kelas-filter" onchange="renderAllRekap()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-[10px] md:text-xs font-black uppercase text-slate-700 outline-none focus:border-sky-500 cursor-pointer">
+                        <option value="all">Semua Kelas</option>
+                    </select>
+                    <select id="rekap-gender-filter" onchange="renderAllRekap()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-[10px] md:text-xs font-black uppercase text-slate-700 outline-none focus:border-sky-500 cursor-pointer">
+                        <option value="all">Semua Gender</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- BAGIAN 1: REKAPITULASI JUARA PESERTA        -->
+            <!-- ========================================== -->
+            <section id="section-juara-peserta" class="space-y-3">
+                <div class="section-heading-print flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-2.5 rounded-xl border border-slate-300 shadow-sm">
+                    <div class="flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-slate-900 text-amber-400 flex items-center justify-center shrink-0">
+                            <i class="fas fa-medal text-xs"></i>
+                        </span>
+                        <div>
+                            <h2 class="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-900">
+                                1. Rekapitulasi Juara Peserta
+                            </h2>
+                            <p class="text-[9px] sm:text-[10px] font-bold text-slate-500 uppercase">
+                                Dikelompokkan Berdasarkan Kategori, Kelas & Gender
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 text-[9px] font-black uppercase">
+                        <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 border border-amber-500">Juara 1 (Emas)</span>
+                        <span class="px-2 py-0.5 rounded bg-slate-300 text-slate-900 border border-slate-400">Juara 2 (Perak)</span>
+                        <span class="px-2 py-0.5 rounded bg-orange-200 text-orange-950 border border-orange-300">Juara 3 (Perunggu)</span>
+                    </div>
+                </div>
+
+                <div id="rekap-peserta-container" class="space-y-3">
+                    <div class="bg-white rounded-xl border border-slate-200 p-10 text-center text-slate-400 font-bold uppercase text-[10px]">
+                        <i class="fas fa-spinner fa-spin text-2xl mb-2 block"></i>
+                        Memuat Data Rekapitulasi Juara Peserta...
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- BAGIAN 2: REKAPITULASI JUARA UMUM          -->
+            <!-- ========================================== -->
+            <section id="section-juara-umum" class="space-y-3 pt-2">
+                <div class="section-heading-print flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-2.5 rounded-xl border border-slate-300 shadow-sm">
+                    <div class="flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center shrink-0">
+                            <i class="fas fa-trophy text-xs"></i>
+                        </span>
+                        <div>
+                            <h2 class="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-900">
+                                2. Rekapitulasi Juara Umum Kontingen
+                            </h2>
+                            <p id="umum-scope-subtitle" class="text-[9px] sm:text-[10px] font-bold text-slate-500 uppercase">
+                                Berdasarkan Jumlah Peserta & Perolehan Medali (Emas, Perak, Perunggu)
+                            </p>
+                        </div>
+                    </div>
+                    <span class="text-[9px] font-bold text-slate-500 uppercase bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
+                        Urutan: Emas &rarr; Perak &rarr; Perunggu &rarr; Peserta
+                    </span>
+                </div>
+
+                <!-- Highlight Podium Juara Umum 1, 2, 3 -->
+                <div id="umum-podium-container" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+
+                <!-- Tabel Bergaris Juara Umum -->
+                <div id="rekap-umum-container">
+                    <div class="bg-white rounded-xl border border-slate-200 p-10 text-center text-slate-400 font-bold uppercase text-[10px]">
+                        <i class="fas fa-spinner fa-spin text-2xl mb-2 block"></i>
+                        Memuat Data Juara Umum...
+                    </div>
+                </div>
+            </section>
+
+            <!-- BLOK TANDA TANGAN KHUSUS CETAK PDF -->
+            <div class="print-only print-signature mt-6 pt-4">
+                <div class="grid grid-cols-2 gap-8 text-center text-[10px] font-bold text-slate-700">
+                    <div>
+                        <p class="uppercase">Mengetahui,</p>
+                        <p class="uppercase font-black text-slate-900">Ketua Panitia Pelaksana</p>
+                        <div class="h-14"></div>
+                        <p class="border-t border-slate-400 inline-block px-8 pt-1">( ........................................ )</p>
+                    </div>
+                    <div>
+                        <p class="uppercase">Disahkan Oleh,</p>
+                        <p class="uppercase font-black text-slate-900">Ketua Pertandingan / Dewan Wasit</p>
+                        <div class="h-14"></div>
+                        <p class="border-t border-slate-400 inline-block px-8 pt-1">( ........................................ )</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- SCRIPT FIREBASE & LOGIKA REKAPITULASI -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, child, onValue } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const firebaseConfig = {
+  apiKey: "AIzaSyB8fSyJyqVpFbMpEoZEvBwttYYWPcyQO9o",
+  authDomain: "abch-4d3cd.firebaseapp.com",
+  databaseURL: "https://abch-4d3cd-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "abch-4d3cd",
+  storageBucket: "abch-4d3cd.firebasestorage.app",
+  messagingSenderId: "64975352124",
+  appId: "1:64975352124:web:70d34ed25c06bfd04dae39"
+};
+
+        // Dukungan Multi-Gelanggang (?gel=A / ?gel=B)
+        const urlParams = new URLSearchParams(window.location.search);
+        const matCode = (urlParams.get('gel') || '').trim().toUpperCase();
+        const DB_ROOT_PATH = matCode ? `pencak_scoring_state_${matCode}` : 'pencak_scoring_state';
+
+        if (matCode) {
+            const matBadge = document.getElementById('live-mat-badge');
+            const printMatLabel = document.getElementById('print-mat-label');
+            if (matBadge) {
+                matBadge.innerText = `GEL. ${matCode}`;
+                matBadge.classList.remove('hidden');
+            }
+            if (printMatLabel) {
+                printMatLabel.innerText = `(GELANGGANG ${matCode})`;
+                printMatLabel.classList.remove('hidden');
+            }
+        }
+
+        const app = initializeApp(firebaseConfig);
+        const database = getDatabase(app);
+        const dbRef = ref(database, DB_ROOT_PATH);
+        const connectedRef = ref(database, '.info/connected');
+
+        let hasMatchesLoaded = false;
+        let cachedValidMatches = [];
+        let rekapMode = 'all'; // 'all' | 'peserta' | 'umum'
+        let searchTimer = null;
+
+        function escapeHTML(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function toArr(val) {
+            if (!val) return [];
+            if (Array.isArray(val)) return val;
+            if (typeof val === 'object') {
+                return Object.keys(val)
+                    .sort((a, b) => Number(a) - Number(b))
+                    .map(k => val[k])
+                    .filter(item => item !== undefined && item !== null);
+            }
+            return [];
+        }
+
+        function isPlaceholderParticipant(name) {
+            const n = String(name || '').trim();
+            if (!n) return true;
+            if (/^\?+$/.test(n)) return true;
+            if (/^-+$/.test(n)) return true;
+            if (/^bye$/i.test(n)) return true;
+            if (/^kosong$/i.test(n)) return true;
+            if (/^(pemenang|winner|menunggu)\b/i.test(n)) return true;
+            return false;
+        }
+
+        function getPhaseRank(faseStr) {
+            const f = String(faseStr || '').trim().toUpperCase();
+            if (f.includes('PENYISIHAN')) return 1;
+            if (f.includes('1/16') || f.includes('PERENAMBELAS')) return 2;
+            if (f.includes('1/8') || f.includes('PERDELAPAN')) return 3;
+            if (f.includes('1/4') || f.includes('PEREMPAT')) return 4;
+            if (f.includes('1/2') || f.includes('SEMI')) return 5;
+            if (f === 'FINAL' || (f.includes('FINAL') && !f.includes('SEMI') && !f.includes('PEREMPAT') && !f.includes('PERDELAPAN') && !f.includes('1/'))) return 6;
+            return 99;
+        }
+
+        function getUsiaOrder(usiaStr) {
+            const u = String(usiaStr || '').toUpperCase().trim();
+            if (u.includes('PRA USIA DINI') || u.includes('PRA-USIA DINI')) return 1;
+            if (u.includes('USIA DINI')) return 2;
+            if (u.includes('PRA REMAJA') || u.includes('PRA-REMAJA')) return 3;
+            if (u.includes('REMAJA')) return 4;
+            if (u.includes('DEWASA')) return 5;
+            if (u.includes('MASTER')) return 6;
+            return 50;
+        }
+
+        function getGenderOrder(genderStr) {
+            const g = String(genderStr || '').toUpperCase().trim();
+            if (g.includes('PUTRA') || g === 'PA' || g === 'L') return 1;
+            if (g.includes('PUTRI') || g === 'PI' || g === 'P') return 2;
+            return 50;
+        }
+
+        function updateConnectionUI(isOnline, labelText) {
+            const statusEl = document.getElementById('conn-status');
+            const dot = document.getElementById('header-dot');
+            const ping = document.getElementById('header-dot-ping');
+
+            if (statusEl) {
+                statusEl.innerText = labelText;
+                statusEl.classList.toggle('text-emerald-400', isOnline);
+                statusEl.classList.toggle('text-red-400', !isOnline);
+            }
+            if (dot) {
+                dot.classList.toggle('bg-emerald-500', isOnline);
+                dot.classList.toggle('bg-red-500', !isOnline);
+            }
+            if (ping) {
+                ping.classList.toggle('bg-emerald-400', isOnline);
+                ping.classList.toggle('bg-red-400', !isOnline);
+            }
+        }
+
+        // Firebase Listeners
+        onValue(connectedRef, (snap) => {
+            const connected = !!snap.val();
+            updateConnectionUI(connected, connected ? "Online" : "Menghubungkan...");
+        });
+
+        onValue(child(dbRef, 'matches'), (snap) => {
+            hasMatchesLoaded = true;
+            const rawVal = snap.exists() ? snap.val() : {};
+            cachedValidMatches = toArr(rawVal).filter(m => m && (m.m || m.b));
+            renderAllRekap();
+        });
+
+        // Kontrol Tampilan & Filter
+        window.setRekapMode = function(mode) {
+            rekapMode = mode;
+            ['all', 'peserta', 'umum'].forEach(m => {
+                const btn = document.getElementById(`rmode-${m}`);
+                if (!btn) return;
+                btn.className = m === mode
+                    ? "px-3 py-1.5 rounded-lg text-[10px] font-black uppercase bg-slate-900 text-white transition cursor-pointer"
+                    : "px-3 py-1.5 rounded-lg text-[10px] font-black uppercase text-slate-600 hover:text-slate-900 transition cursor-pointer";
+            });
+
+            const secPeserta = document.getElementById('section-juara-peserta');
+            const secUmum = document.getElementById('section-juara-umum');
+            const printTitle = document.getElementById('print-main-title');
+
+            if (mode === 'all') {
+                secPeserta.classList.remove('hidden');
+                secUmum.classList.remove('hidden');
+                secUmum.classList.add('print-page-break-before');
+                if (printTitle) printTitle.innerText = 'LAPORAN REKAPITULASI JUARA PESERTA & JUARA UMUM';
+            } else if (mode === 'peserta') {
+                secPeserta.classList.remove('hidden');
+                secUmum.classList.add('hidden');
+                secUmum.classList.remove('print-page-break-before');
+                if (printTitle) printTitle.innerText = 'LAPORAN REKAPITULASI JUARA PESERTA';
+            } else {
+                secPeserta.classList.add('hidden');
+                secUmum.classList.remove('hidden');
+                secUmum.classList.remove('print-page-break-before');
+                if (printTitle) printTitle.innerText = 'LAPORAN REKAPITULASI JUARA UMUM KONTINGEN';
+            }
+        };
+
+        window.onRekapSearch = function() {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => renderAllRekap(), 150);
+        };
+
+        window.resetFilters = function() {
+            const s = document.getElementById('rekap-search');
+            const u = document.getElementById('rekap-usia-filter');
+            const k = document.getElementById('rekap-kelas-filter');
+            const g = document.getElementById('rekap-gender-filter');
+            if (s) s.value = '';
+            if (u) u.value = 'all';
+            if (k) k.value = 'all';
+            if (g) g.value = 'all';
+            setRekapMode('all');
+            renderAllRekap();
+        };
+
+        // ==========================================
+        // PENGOLAHAN DATA JUARA PESERTA
+        // ==========================================
+        function buildRekapPesertaData() {
+            if (!hasMatchesLoaded) return [];
+            const groupMap = new Map();
+
+            cachedValidMatches.forEach(m => {
+                if (!m || m.status !== 'selesai') return;
+                if (m.winnerSide !== 'biru' && m.winnerSide !== 'merah') return;
+
+                const phaseRank = getPhaseRank(m.fase);
+                if (phaseRank !== 6 && phaseRank !== 5) return;
+
+                const kelasRaw = String(m.kelas || '-').trim() || '-';
+                const usiaRaw = String(m.cat || '-').trim() || '-';
+                const genderRaw = String(m.gender || '-').trim() || '-';
+
+                const key = `${usiaRaw.toUpperCase()}||${kelasRaw.toUpperCase()}||${genderRaw.toUpperCase()}`;
+
+                if (!groupMap.has(key)) {
+                    groupMap.set(key, {
+                        key,
+                        usia: usiaRaw,
+                        kelas: kelasRaw,
+                        gender: genderRaw,
+                        juara1: [],
+                        juara2: [],
+                        juara3: []
+                    });
+                }
+
+                const grp = groupMap.get(key);
+                const winIsBlue = m.winnerSide === 'biru';
+
+                const winnerObj = {
+                    nama: String(winIsBlue ? (m.b || '') : (m.m || '')).trim(),
+                    kontingen: String(winIsBlue ? (m.kb || '-') : (m.km || '-')).trim() || '-',
+                    partai: m.p || '-',
+                    skor: `${m.totalB ?? 0} - ${m.totalM ?? 0}`
+                };
+
+                const loserObj = {
+                    nama: String(winIsBlue ? (m.m || '') : (m.b || '')).trim(),
+                    kontingen: String(winIsBlue ? (m.km || '-') : (m.kb || '-')).trim() || '-',
+                    partai: m.p || '-',
+                    skor: `${m.totalB ?? 0} - ${m.totalM ?? 0}`
+                };
+
+                if (phaseRank === 6) {
+                    if (!isPlaceholderParticipant(winnerObj.nama)) {
+                        grp.juara1.push({
+                            ...winnerObj,
+                            rank: 1,
+                            label: 'Juara 1',
+                            medali: 'Emas',
+                            ket: `Pemenang Final (Partai ${winnerObj.partai})`
+                        });
+                    }
+                    if (!isPlaceholderParticipant(loserObj.nama)) {
+                        grp.juara2.push({
+                            ...loserObj,
+                            rank: 2,
+                            label: 'Juara 2',
+                            medali: 'Perak',
+                            ket: `Gugur Final (Partai ${loserObj.partai})`
+                        });
+                    }
+                } else if (phaseRank === 5) {
+                    if (!isPlaceholderParticipant(loserObj.nama)) {
+                        grp.juara3.push({
+                            ...loserObj,
+                            rank: 3,
+                            label: 'Juara 3',
+                            medali: 'Perunggu',
+                            ket: `Gugur Semifinal (Partai ${loserObj.partai})`
+                        });
+                    }
+                }
+            });
+
+            const groups = Array.from(groupMap.values()).filter(g =>
+                g.juara1.length > 0 || g.juara2.length > 0 || g.juara3.length > 0
+            );
+
+            groups.sort((a, b) => {
+                const uoA = getUsiaOrder(a.usia), uoB = getUsiaOrder(b.usia);
+                if (uoA !== uoB) return uoA - uoB;
+                const uCmp = a.usia.localeCompare(b.usia);
+                if (uCmp !== 0) return uCmp;
+
+                const kCmp = a.kelas.localeCompare(b.kelas, 'id', { numeric: true });
+                if (kCmp !== 0) return kCmp;
+
+                const goA = getGenderOrder(a.gender), goB = getGenderOrder(b.gender);
+                if (goA !== goB) return goA - goB;
+                return a.gender.localeCompare(b.gender);
+            });
+
+            return groups;
+        }
+
+        // ==========================================
+        // PENGOLAHAN DATA JUARA UMUM KONTINGEN
+        // (JUMLAH PESERTA UNIK + PEROLEHAN MEDALI)
+        // ==========================================
+        function buildJuaraUmumData(allPesertaGroups, selUsia, selKelas, selGender) {
+            if (!hasMatchesLoaded) return { list: [], totalUniquePeserta: 0 };
+
+            const kontingenMap = new Map();
+            const uniqueAthleteSet = new Set();
+
+            const ensureKontingen = (rawKont) => {
+                const display = String(rawKont || '-').trim() || '-';
+                const key = display.toUpperCase();
+                if (!kontingenMap.has(key)) {
+                    kontingenMap.set(key, {
+                        key,
+                        kontingen: display,
+                        pesertaSet: new Set(),
+                        emas: 0,
+                        perak: 0,
+                        perunggu: 0
+                    });
+                }
+                return kontingenMap.get(key);
+            };
+
+            // 1. Hitung jumlah peserta unik per kontingen sesuai filter Kategori/Kelas/Gender
+            cachedValidMatches.forEach(m => {
+                if (!m) return;
+                const usia = String(m.cat || '-').trim().toUpperCase();
+                const kelas = String(m.kelas || '-').trim().toUpperCase();
+                const gender = String(m.gender || '-').trim().toUpperCase();
+
+                if (selUsia !== 'all' && usia !== selUsia) return;
+                if (selKelas !== 'all' && kelas !== selKelas) return;
+                if (selGender !== 'all' && gender !== selGender) return;
+
+                [
+                    { nama: m.b, kont: m.kb },
+                    { nama: m.m, kont: m.km }
+                ].forEach(side => {
+                    if (isPlaceholderParticipant(side.nama)) return;
+                    const namaClean = String(side.nama).trim();
+                    const kontClean = String(side.kont || '-').trim() || '-';
+                    if (kontClean === '-') return;
+
+                    const kEntry = ensureKontingen(kontClean);
+                    const athleteKey = `${namaClean.toUpperCase()}||${kEntry.key}||${usia}||${kelas}||${gender}`;
+                    kEntry.pesertaSet.add(athleteKey);
+                    uniqueAthleteSet.add(athleteKey);
+                });
+            });
+
+            // 2. Hitung perolehan medali dari hasil juara (konsisten 100% dengan tabel Juara Peserta)
+            allPesertaGroups.forEach(g => {
+                const usia = g.usia.toUpperCase();
+                const kelas = g.kelas.toUpperCase();
+                const gender = g.gender.toUpperCase();
+
+                if (selUsia !== 'all' && usia !== selUsia) return;
+                if (selKelas !== 'all' && kelas !== selKelas) return;
+                if (selGender !== 'all' && gender !== selGender) return;
+
+                g.juara1.forEach(c => {
+                    if (!c.kontingen || c.kontingen === '-') return;
+                    ensureKontingen(c.kontingen).emas += 1;
+                });
+                g.juara2.forEach(c => {
+                    if (!c.kontingen || c.kontingen === '-') return;
+                    ensureKontingen(c.kontingen).perak += 1;
+                });
+                g.juara3.forEach(c => {
+                    if (!c.kontingen || c.kontingen === '-') return;
+                    ensureKontingen(c.kontingen).perunggu += 1;
+                });
+            });
+
+            const list = Array.from(kontingenMap.values()).map(k => ({
+                kontingen: k.kontingen,
+                jumlahPeserta: k.pesertaSet.size,
+                emas: k.emas,
+                perak: k.perak,
+                perunggu: k.perunggu,
+                totalMedali: k.emas + k.perak + k.perunggu
+            }));
+
+            // Urutkan peringkat Juara Umum: Emas -> Perak -> Perunggu -> Jumlah Peserta -> Nama Kontingen
+            list.sort((a, b) => {
+                if (b.emas !== a.emas) return b.emas - a.emas;
+                if (b.perak !== a.perak) return b.perak - a.perak;
+                if (b.perunggu !== a.perunggu) return b.perunggu - a.perunggu;
+                if (b.jumlahPeserta !== a.jumlahPeserta) return b.jumlahPeserta - a.jumlahPeserta;
+                return a.kontingen.localeCompare(b.kontingen);
+            });
+
+            return {
+                list,
+                totalUniquePeserta: uniqueAthleteSet.size
+            };
+        }
+
+        // ==========================================
+        // RENDER HALAMAN REKAPITULASI LENGKAP
+        // ==========================================
+        window.renderAllRekap = function() {
+            const summaryEl = document.getElementById('rekap-summary');
+            const pesertaContainer = document.getElementById('rekap-peserta-container');
+            const umumContainer = document.getElementById('rekap-umum-container');
+            const podiumContainer = document.getElementById('umum-podium-container');
+            const umumSubtitle = document.getElementById('umum-scope-subtitle');
+            const usiaSelect = document.getElementById('rekap-usia-filter');
+            const kelasSelect = document.getElementById('rekap-kelas-filter');
+            const genderSelect = document.getElementById('rekap-gender-filter');
+            const printFilterInfo = document.getElementById('rekap-print-filter-info');
+
+            if (!hasMatchesLoaded) return;
+
+            const allGroups = buildRekapPesertaData();
+
+            // Kumpulkan opsi filter dari seluruh pertandingan valid agar filter tetap lengkap
+            const usiaSet = new Set();
+            const kelasSet = new Set();
+            const genderSet = new Set();
+
+            cachedValidMatches.forEach(m => {
+                if (m.cat && String(m.cat).trim() !== '-') usiaSet.add(String(m.cat).trim().toUpperCase());
+                if (m.kelas && String(m.kelas).trim() !== '-') kelasSet.add(String(m.kelas).trim().toUpperCase());
+                if (m.gender && String(m.gender).trim() !== '-') genderSet.add(String(m.gender).trim().toUpperCase());
+            });
+
+            const sortedUsia = Array.from(usiaSet).sort((a, b) => {
+                const oa = getUsiaOrder(a), ob = getUsiaOrder(b);
+                return oa !== ob ? oa - ob : a.localeCompare(b);
+            });
+            const sortedKelas = Array.from(kelasSet).sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
+            const sortedGender = Array.from(genderSet).sort((a, b) => {
+                const ga = getGenderOrder(a), gb = getGenderOrder(b);
+                return ga !== gb ? ga - gb : a.localeCompare(b);
+            });
+
+            const syncSelect = (selEl, allLabel, items, validSet) => {
+                if (!selEl) return 'all';
+                const prev = selEl.value || 'all';
+                selEl.innerHTML = `<option value="all">${allLabel}</option>` +
+                    items.map(v => `<option value="${escapeHTML(v)}">${escapeHTML(v)}</option>`).join('');
+                selEl.value = (prev !== 'all' && validSet.has(prev)) ? prev : 'all';
+                return selEl.value;
+            };
+
+            const selUsia = syncSelect(usiaSelect, 'Semua Kategori', sortedUsia, usiaSet);
+            const selKelas = syncSelect(kelasSelect, 'Semua Kelas', sortedKelas, kelasSet);
+            const selGender = syncSelect(genderSelect, 'Semua Gender', sortedGender, genderSet);
+            const keyword = (document.getElementById('rekap-search')?.value || '').trim().toLowerCase();
+
+            // Filter Data Rekapitulasi Juara Peserta
+            const filteredGroups = allGroups.filter(g => {
+                if (selUsia !== 'all' && g.usia.toUpperCase() !== selUsia) return false;
+                if (selKelas !== 'all' && g.kelas.toUpperCase() !== selKelas) return false;
+                if (selGender !== 'all' && g.gender.toUpperCase() !== selGender) return false;
+
+                if (keyword) {
+                    const allChamps = [...g.juara1, ...g.juara2, ...g.juara3];
+                    const pool = `${g.usia} ${g.kelas} ${g.gender} ` +
+                        allChamps.map(c => `${c.nama} ${c.kontingen} ${c.label}`).join(' ');
+                    if (!pool.toLowerCase().includes(keyword)) return false;
+                }
+                return true;
+            });
+
+            // Hitung Data Juara Umum Kontingen
+            const umumResult = buildJuaraUmumData(allGroups, selUsia, selKelas, selGender);
+            const filteredUmumList = umumResult.list.filter(item => {
+                if (!keyword) return true;
+                return item.kontingen.toLowerCase().includes(keyword);
+            });
+
+            // Hitung Ringkasan Total Medali
+            let totalJ1 = 0, totalJ2 = 0, totalJ3 = 0;
+            filteredGroups.forEach(g => {
+                totalJ1 += g.juara1.length;
+                totalJ2 += g.juara2.length;
+                totalJ3 += g.juara3.length;
+            });
+
+            // Update info filter pada Print PDF & Subtitle Juara Umum
+            const filterParts = [];
+            if (selUsia !== 'all') filterParts.push(`Kategori: ${selUsia}`);
+            if (selKelas !== 'all') filterParts.push(`Kelas: ${selKelas}`);
+            if (selGender !== 'all') filterParts.push(`Gender: ${selGender}`);
+            if (keyword) filterParts.push(`Pencarian: "${keyword.toUpperCase()}"`);
+
+            if (printFilterInfo) {
+                printFilterInfo.innerText = filterParts.length > 0
+                    ? `Filter Aktif: ${filterParts.join(' | ')}`
+                    : 'Seluruh Kategori Usia, Kelas, dan Gender';
+            }
+
+            if (umumSubtitle) {
+                const scopeParts = [];
+                if (selUsia !== 'all') scopeParts.push(`Kategori ${selUsia}`);
+                if (selKelas !== 'all') scopeParts.push(`Kelas ${selKelas}`);
+                if (selGender !== 'all') scopeParts.push(selGender);
+                umumSubtitle.innerText = scopeParts.length > 0
+                    ? `Cakupan: ${scopeParts.join(' • ')} | Jumlah Peserta & Perolehan Medali`
+                    : 'Cakupan: Keseluruhan | Jumlah Peserta & Perolehan Medali';
+            }
+
+            // Render Summary Cards
+            summaryEl.innerHTML = `
+                <div class="bg-white rounded-xl border border-slate-200 p-2.5 text-center shadow-sm">
+                    <div class="text-[8px] md:text-[9px] font-black text-slate-400 uppercase tracking-wider">Kategori / Kelas</div>
+                    <div class="text-base md:text-xl font-black text-slate-800 mt-0.5">${filteredGroups.length}</div>
+                </div>
+                <div class="bg-white rounded-xl border border-slate-200 p-2.5 text-center shadow-sm">
+                    <div class="text-[8px] md:text-[9px] font-black text-slate-400 uppercase tracking-wider">Kontingen</div>
+                    <div class="text-base md:text-xl font-black text-sky-700 mt-0.5">${filteredUmumList.length}</div>
+                </div>
+                <div class="bg-white rounded-xl border border-slate-200 p-2.5 text-center shadow-sm">
+                    <div class="text-[8px] md:text-[9px] font-black text-slate-400 uppercase tracking-wider">Total Peserta</div>
+                    <div class="text-base md:text-xl font-black text-indigo-700 mt-0.5">${umumResult.totalUniquePeserta}</div>
+                </div>
+                <div class="bg-amber-50 rounded-xl border border-amber-300 p-2.5 text-center shadow-sm">
+                    <div class="text-[8px] md:text-[9px] font-black text-amber-700 uppercase tracking-wider">Juara 1 (Emas)</div>
+                    <div class="text-base md:text-xl font-black text-amber-600 mt-0.5">${totalJ1}</div>
+                </div>
+                <div class="bg-slate-50 rounded-xl border border-slate-300 p-2.5 text-center shadow-sm">
+                    <div class="text-[8px] md:text-[9px] font-black text-slate-500 uppercase tracking-wider">Juara 2 (Perak)</div>
+                    <div class="text-base md:text-xl font-black text-slate-700 mt-0.5">${totalJ2}</div>
+                </div>
+                <div class="bg-orange-50 rounded-xl border border-orange-300 p-2.5 text-center shadow-sm">
+                    <div class="text-[8px] md:text-[9px] font-black text-orange-700 uppercase tracking-wider">Juara 3 (Perunggu)</div>
+                    <div class="text-base md:text-xl font-black text-orange-600 mt-0.5">${totalJ3}</div>
+                </div>
+            `;
+
+            // ==========================================
+            // RENDER TABEL REKAPITULASI JUARA PESERTA
+            // ==========================================
+            if (filteredGroups.length === 0) {
+                pesertaContainer.innerHTML = `
+                    <div class="bg-white rounded-xl border border-slate-200 p-10 text-center text-slate-400 font-bold uppercase text-[10px]">
+                        <i class="fas fa-medal text-2xl mb-2 block text-slate-300"></i>
+                        ${allGroups.length === 0
+                            ? 'Belum ada pertandingan Semifinal atau Final yang selesai'
+                            : 'Data juara peserta tidak ditemukan sesuai filter/pencarian'}
+                    </div>
+                `;
+            } else {
+                pesertaContainer.innerHTML = filteredGroups.map((g, gIdx) => {
+                    const champions = [...g.juara1, ...g.juara2, ...g.juara3];
+
+                    const rowsHTML = champions.map((c, idx) => {
+                        let badgeCls = 'bg-amber-400 text-slate-950 border border-amber-500';
+                        let rowBg = idx % 2 === 0 ? 'bg-white' : 'bg-slate-50';
+
+                        if (c.rank === 1) {
+                            badgeCls = 'bg-amber-400 text-slate-950 border border-amber-500';
+                            rowBg = 'bg-amber-50/40';
+                        } else if (c.rank === 2) {
+                            badgeCls = 'bg-slate-300 text-slate-900 border border-slate-400';
+                        } else if (c.rank === 3) {
+                            badgeCls = 'bg-orange-200 text-orange-950 border border-orange-300';
+                        }
+
+                        return `
+                            <tr class="${rowBg}">
+                                <td class="text-center font-black text-[10px] md:text-xs text-slate-600">${idx + 1}</td>
+                                <td class="text-center">
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] md:text-[10px] font-black uppercase ${badgeCls}">
+                                        ${c.rank === 1 ? '<i class="fas fa-crown text-[8px]"></i>' : ''}${escapeHTML(c.label)}
+                                    </span>
+                                </td>
+                                <td class="text-left font-black text-[10px] md:text-xs text-slate-900 uppercase">${escapeHTML(c.nama)}</td>
+                                <td class="text-left font-bold text-[10px] md:text-xs text-slate-700 uppercase">${escapeHTML(c.kontingen)}</td>
+                                <td class="text-center font-bold text-[9px] md:text-[10px] text-slate-600 uppercase">${escapeHTML(c.ket)}</td>
+                            </tr>
+                        `;
+                    }).join('');
+
+                    return `
+                        <div class="rekap-group-card bg-white rounded-xl shadow-sm border border-slate-300 overflow-hidden">
+                            <div class="bg-slate-900 text-white px-3 py-2 md:px-4 md:py-2.5 flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="bg-amber-400 text-slate-950 text-[9px] md:text-[10px] font-black px-2 py-0.5 rounded uppercase shrink-0">#${gIdx + 1}</span>
+                                    <h3 class="text-[11px] md:text-xs font-black uppercase tracking-wider truncate">
+                                        KATEGORI ${escapeHTML(g.usia)} &bull; KELAS ${escapeHTML(g.kelas)} &bull; ${escapeHTML(g.gender)}
+                                    </h3>
+                                </div>
+                                <span class="bg-slate-700 text-slate-100 px-2.5 py-0.5 rounded-full text-[8px] md:text-[9px] font-black uppercase shrink-0">
+                                    ${champions.length} Peraih Juara
+                                </span>
+                            </div>
+
+                            <div class="table-scroll-wrap overflow-x-auto custom-scroll">
+                                <table class="lined-table min-w-[560px]">
+                                    <thead>
+                                        <tr class="bg-slate-800 text-white text-[9px] md:text-[10px] font-black uppercase tracking-wider">
+                                            <th class="w-10 text-center">No</th>
+                                            <th class="w-28 text-center">Peringkat</th>
+                                            <th class="text-left">Nama Peserta</th>
+                                            <th class="text-left">Kontingen</th>
+                                            <th class="w-44 text-center">Keterangan</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${rowsHTML}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // ==========================================
+            // RENDER PODIUM & TABEL JUARA UMUM KONTINGEN
+            // ==========================================
+            const medalists = filteredUmumList.filter(k => k.totalMedali > 0);
+            const top3 = medalists.slice(0, 3);
+
+            if (top3.length === 0) {
+                podiumContainer.innerHTML = '';
+            } else {
+                const podiumStyles = [
+                    { title: 'JUARA UMUM I', bg: 'bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950 border-amber-600', badge: 'bg-slate-900 text-amber-400' },
+                    { title: 'JUARA UMUM II', bg: 'bg-gradient-to-br from-slate-200 to-slate-300 text-slate-900 border-slate-400', badge: 'bg-slate-800 text-white' },
+                    { title: 'JUARA UMUM III', bg: 'bg-gradient-to-br from-orange-200 to-orange-300 text-orange-950 border-orange-400', badge: 'bg-orange-900 text-orange-100' }
+                ];
+
+                podiumContainer.innerHTML = top3.map((k, idx) => {
+                    const st = podiumStyles[idx];
+                    return `
+                        <div class="rekap-group-card ${st.bg} border-2 rounded-xl p-3 shadow-sm flex flex-col justify-between">
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <span class="${st.badge} px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider">
+                                    <i class="fas fa-trophy mr-1"></i>${st.title}
+                                </span>
+                                <span class="text-[9px] font-black uppercase opacity-80">${k.jumlahPeserta} Peserta</span>
+                            </div>
+                            <div class="font-black text-xs md:text-sm uppercase truncate" title="${escapeHTML(k.kontingen)}">${escapeHTML(k.kontingen)}</div>
+                            <div class="mt-2 pt-1.5 border-t border-black/15 flex items-center justify-between text-[9px] font-black uppercase">
+                                <span>Emas: ${k.emas}</span>
+                                <span>Perak: ${k.perak}</span>
+                                <span>Perunggu: ${k.perunggu}</span>
+                                <span class="underline">Total: ${k.totalMedali}</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            if (filteredUmumList.length === 0) {
+                umumContainer.innerHTML = `
+                    <div class="bg-white rounded-xl border border-slate-200 p-10 text-center text-slate-400 font-bold uppercase text-[10px]">
+                        <i class="fas fa-trophy text-2xl mb-2 block text-slate-300"></i>
+                        Belum ada data kontingen / peserta terdaftar
+                    </div>
+                `;
+            } else {
+                const umumRowsHTML = filteredUmumList.map((k, idx) => {
+                    const rank = idx + 1;
+                    let rankBadge = `<span class="font-black text-slate-700">${rank}</span>`;
+                    let rowBg = idx % 2 === 0 ? 'bg-white' : 'bg-slate-50';
+
+                    if (k.totalMedali > 0 && rank === 1) {
+                        rankBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-400 text-slate-950 border border-amber-500 text-[9px] font-black uppercase"><i class="fas fa-crown text-[8px]"></i> 1</span>`;
+                        rowBg = 'bg-amber-50/40';
+                    } else if (k.totalMedali > 0 && rank === 2) {
+                        rankBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded bg-slate-300 text-slate-900 border border-slate-400 text-[9px] font-black uppercase">2</span>`;
+                    } else if (k.totalMedali > 0 && rank === 3) {
+                        rankBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded bg-orange-200 text-orange-950 border border-orange-300 text-[9px] font-black uppercase">3</span>`;
+                    }
+
+                    return `
+                        <tr class="${rowBg}">
+                            <td class="text-center">${rankBadge}</td>
+                            <td class="text-left font-black text-[10px] md:text-xs text-slate-900 uppercase">${escapeHTML(k.kontingen)}</td>
+                            <td class="text-center font-black text-[10px] md:text-xs text-indigo-700">${k.jumlahPeserta}</td>
+                            <td class="text-center font-black text-[10px] md:text-xs text-amber-700 bg-amber-50/60">${k.emas}</td>
+                            <td class="text-center font-black text-[10px] md:text-xs text-slate-700 bg-slate-100/70">${k.perak}</td>
+                            <td class="text-center font-black text-[10px] md:text-xs text-orange-800 bg-orange-50/60">${k.perunggu}</td>
+                            <td class="text-center font-black text-[10px] md:text-xs text-slate-900 bg-sky-50/70">${k.totalMedali}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                const sumPeserta = filteredUmumList.reduce((a, b) => a + b.jumlahPeserta, 0);
+                const sumEmas = filteredUmumList.reduce((a, b) => a + b.emas, 0);
+                const sumPerak = filteredUmumList.reduce((a, b) => a + b.perak, 0);
+                const sumPerunggu = filteredUmumList.reduce((a, b) => a + b.perunggu, 0);
+                const sumAllMedali = filteredUmumList.reduce((a, b) => a + b.totalMedali, 0);
+
+                umumContainer.innerHTML = `
+                    <div class="umum-card bg-white rounded-xl shadow-sm border border-slate-300 overflow-hidden">
+                        <div class="table-scroll-wrap overflow-x-auto custom-scroll">
+                            <table class="lined-table min-w-[600px]">
+                                <thead>
+                                    <tr class="bg-slate-900 text-white text-[9px] md:text-[10px] font-black uppercase tracking-wider">
+                                        <th class="w-14 text-center">Rank</th>
+                                        <th class="text-left">Nama Kontingen</th>
+                                        <th class="w-28 text-center">Jml Peserta</th>
+                                        <th class="w-20 text-center bg-amber-500 text-slate-950">Emas (J1)</th>
+                                        <th class="w-20 text-center bg-slate-400 text-slate-950">Perak (J2)</th>
+                                        <th class="w-24 text-center bg-orange-300 text-slate-950">Perunggu (J3)</th>
+                                        <th class="w-24 text-center bg-sky-700 text-white">Total Medali</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${umumRowsHTML}
+                                    <tr class="bg-slate-800 text-white font-black text-[10px] md:text-xs uppercase">
+                                        <td colspan="2" class="text-right">Total Keseluruhan (${filteredUmumList.length} Kontingen)</td>
+                                        <td class="text-center">${sumPeserta}</td>
+                                        <td class="text-center text-amber-300">${sumEmas}</td>
+                                        <td class="text-center text-slate-200">${sumPerak}</td>
+                                        <td class="text-center text-orange-300">${sumPerunggu}</td>
+                                        <td class="text-center text-sky-300">${sumAllMedali}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            }
+        };
+
+        window.printRekapPDF = function() {
+            const dateEl = document.getElementById('rekap-print-date');
+            if (dateEl) {
+                dateEl.innerText = new Date().toLocaleString('id-ID', {
+                    day: '2-digit',
+                    month: 'long',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            }
+
+            if (hasMatchesLoaded) renderAllRekap();
+
+            setTimeout(() => {
+                window.print();
+            }, 150);
+        };
+
+        // Inisialisasi mode default
+        setRekapMode('all');
+    </script>
+</body>
+</html>
